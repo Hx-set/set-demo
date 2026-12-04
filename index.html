@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>图书馆座位</title>
+<style>body{font-family:-apple-system,"PingFang SC",sans-serif;background:#f2f3f5;margin:0;padding:12px;color:#1f2329}.card{background:#2b6cf6;color:#fff;border-radius:12px;padding:14px}.big{font-size:34px;font-weight:700}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}.s{aspect-ratio:1;border:1px solid #e0e3e8;border-radius:8px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px}.s b{font-size:12px}.s.used{background:#f7f8fa;color:#a5abb4}.s.away{background:#fff8e8;border-color:#ffe2ac;color:#b47d16}.s.me{background:#2b6cf6;border-color:#2b6cf6;color:#fff}.btn{flex:1;padding:11px;border-radius:9px;border:0;font-size:14px;background:#f2f3f5}.p{background:#2b6cf6;color:#fff}.hd{display:flex;justify-content:space-between;align-items:baseline}.muted{font-size:12px;color:#8a9099}.btns{display:flex;gap:8px;margin-top:12px}.log{font-size:12px;color:#5a6169;margin-top:10px;line-height:1.9}</style>
+<div class="card"><div class="hd"><span class="muted">信用分</span><span id="bd">正常</span></div><div class="big"><span id="cr">100</span></div><div class="muted">低于80当日不能选座；低于60停用一周。演示：10秒=1小时</div></div>
+<div class="muted" style="margin-top:12px">3楼自习区（点击空位即扫码入座）</div><div class="grid" id="g"></div><div class="muted" id="st" style="margin-top:10px">未选座</div>
+<div class="btns"><button class="btn" id="aw">暂离30分钟</button><button class="btn p" id="lv">扫码离座</button></div><div class="btns"><button class="btn" id="ap">提交申诉</button><button class="btn" id="rs">重置</button></div><div class="log" id="lg"></div>
+<script>
+let S;const P={2:'used',4:'away',7:'used',11:'used',15:'away'};
+function init(){S={c:100,seats:[],me:null,mode:'idle',left:0,over:0,logs:[]};for(let i=0;i<20;i++)S.seats.push({id:i+1,st:P[i]||'free'})}
+function log(t){let n=new Date();S.logs.unshift(t+' '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'));if(S.logs.length>6)S.logs.pop()}
+function r(){g.innerHTML='';S.seats.forEach((s,i)=>{let e=document.createElement('div');e.className='s '+(s.st==='me'?'me':s.st);e.innerHTML='<b>'+s.id+'</b>'+({free:'空闲',used:'使用中',away:'暂离',me:'我的'})[s.st];e.onclick=()=>click(i);g.appendChild(e)});
+cr.textContent=S.c;bd.textContent=S.c<60?'停用中':S.c<80?'限制':'正常';
+st.textContent=S.me?(S.mode==='away'?'座位 '+S.me+' 暂离中，剩 '+Math.ceil(S.left)+' 分钟':S.mode==='over'?'座位 '+S.me+' 已超时 '+Math.floor(S.over)+' 分钟':'座位 '+S.me+' 使用中'):'未选座';
+lg.innerHTML=S.logs.join('<br>')}
+function click(i){let s=S.seats[i];
+if(s.st==='me'){if(S.mode==='away'){S.mode='idle';S.left=0;log('暂离结束，回到 '+s.id+' 号');r()}return}
+if(s.st!=='free'){alert('该座位已占用');return}
+if(S.me){alert('先扫码离座再换座');return}
+if(S.c<60){alert('信用分低于60，已停用一周');return}
+if(S.c<80){alert('信用分低于80，今日不能选座');return}
+s.st='me';S.me=s.id;S.mode='idle';log('扫码入座 '+s.id+' 号');r()}
+aw.onclick=()=>{if(!S.me||S.mode!=='idle')return;S.mode='away';S.left=30;log('暂离30分钟');r()}
+lv.onclick=()=>{if(!S.me)return;S.seats.find(x=>x.id===S.me).st='free';log('扫码离座 '+S.me+' 号');S.me=null;S.mode='idle';r()}
+ap.onclick=()=>{if(S.c>=100){alert('没有扣分记录');return}S.c=Math.min(100,S.c+5);log('申诉核销 +5');r()}
+rs.onclick=()=>{init();log('重置');r()}
+setInterval(()=>{if(!S.me)return;if(S.mode==='away'){S.left-=6;if(S.left<=0){S.left=0;S.mode='over';S.over=0;log('暂离超时')}r()}else if(S.mode==='over'){S.over+=6;if(Math.floor(S.over/60)>Math.floor((S.over-6)/60)){S.c=Math.max(0,S.c-5);log('超时1小时扣5分')}r()}},1000)
+init();log('打开小程序');r()
+</script>
